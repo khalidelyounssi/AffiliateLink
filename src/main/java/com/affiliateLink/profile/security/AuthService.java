@@ -4,7 +4,10 @@ import com.affiliateLink.profile.entity.Profile;
 import com.affiliateLink.profile.entity.ProfileStatus;
 import com.affiliateLink.profile.repository.ProfileRepository;
 import com.affiliateLink.profile.repository.RefreshTokenRepository;
-import org.springframework.security.crypto.codec.Hex;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -13,11 +16,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import java.util.HexFormat;
 import java.util.Locale;
 
 @Service
@@ -81,7 +80,7 @@ class AuthService {
     private static String digest(String token) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));
-            return new String(Hex.encode(hash));
+            return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 indisponible", exception);
         }

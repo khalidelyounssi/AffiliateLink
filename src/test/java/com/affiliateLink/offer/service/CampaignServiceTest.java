@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -68,7 +69,7 @@ class CampaignServiceTest {
         when(campaigns.saveAndFlush(entity)).thenReturn(entity);
         when(mapper.toResponse(entity)).thenReturn(expected);
 
-        var response = service.create(11L, request);
+        var response = service.create(11L, 7L, request);
 
         assertThat(response).isEqualTo(expected);
         assertThat(entity.getOffre()).isSameAs(offre);
@@ -90,11 +91,33 @@ class CampaignServiceTest {
         when(campaigns.findByOffreIdAndStatusOrderByIdAsc(11L, ACTIVE))
                 .thenReturn(List.of(previous));
 
-        service.changeStatus(21L, ACTIVE);
+        service.changeStatus(21L, 7L, ACTIVE);
 
         assertThat(previous.getStatus()).isEqualTo(PAUSED);
         assertThat(target.getStatus()).isEqualTo(ACTIVE);
         verify(profiles).requireActiveAdvertiser(7L);
+    }
+
+    @Test
+    void anotherAdvertiserCannotCreateCampaignForTheOffer() {
+        when(offres.findAdvertiserId(11L)).thenReturn(Optional.of(7L));
+
+        assertThatThrownBy(() -> service.create(11L, 9L, request(PayoutModel.CPC, "1", 1)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(profiles, campaigns, mapper);
+    }
+
+    @Test
+    void anotherAdvertiserCannotChangeCampaignStatus() {
+        when(campaigns.findOffreId(21L)).thenReturn(Optional.of(11L));
+        when(offres.findAdvertiserId(11L)).thenReturn(Optional.of(7L));
+
+        assertThatThrownBy(() -> service.changeStatus(21L, 9L, PAUSED))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(campaigns, never()).findById(21L);
+        verifyNoInteractions(profiles, mapper);
     }
 
     private void offerExists() {
@@ -109,7 +132,7 @@ class CampaignServiceTest {
     }
 
     private void assertInvalidField(CreateCampaignRequest request, String field) {
-        assertThatThrownBy(() -> service.create(11L, request))
+        assertThatThrownBy(() -> service.create(11L, 7L, request))
                 .isInstanceOfSatisfying(InputValidationException.class,
                         ex -> assertThat(ex.getField()).isEqualTo(field));
         verifyNoInteractions(campaigns, mapper);

@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.net.URI;
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/offres")
@@ -18,15 +19,15 @@ public class OffreController {
     }
 
     @PostMapping
-    public ResponseEntity<OffreResponse> create(@Valid @RequestBody CreateOffreRequest request) {
-        OffreResponse response = service.create(request);
+    public ResponseEntity<OffreResponse> create(@Valid @RequestBody CreateOffreRequest request, Principal principal) {
+        OffreResponse response = service.create(Long.valueOf(principal.getName()), request);
         return ResponseEntity.created(URI.create("/api/offres/" + response.id())).body(response);
     }
 
     @PutMapping("/{id}")
     public OffreResponse update(
-            @PathVariable Long id, @Valid @RequestBody UpdateOffreRequest request) {
-        return service.update(id, request);
+            @PathVariable Long id, @Valid @RequestBody UpdateOffreRequest request, Principal principal) {
+        return service.update(id, Long.valueOf(principal.getName()), request);
     }
 
     @GetMapping("/{id}")
