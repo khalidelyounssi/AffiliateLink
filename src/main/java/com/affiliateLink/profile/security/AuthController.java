@@ -16,10 +16,21 @@ class AuthController {
     }
 
     @PostMapping("/login")
-    ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
+    ResponseEntity<TokenPair> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(new TokenResponse(service.login(request.email(), request.password()),
-                        AccessTokens.LIFETIME_SECONDS));
+                .body(service.login(request.email(), request.password()));
+    }
+
+    @PostMapping("/refresh")
+    ResponseEntity<TokenPair> refresh(@Valid @RequestBody RefreshRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(service.refresh(request.refreshToken()));
+    }
+
+    @PostMapping("/logout")
+    ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
+        service.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 
     record LoginRequest(@NotBlank @Email @Size(max = 254) String email,
@@ -30,10 +41,10 @@ class AuthController {
         }
     }
 
-    record TokenResponse(String accessToken, long expiresIn) {
+    record RefreshRequest(@NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{43}") String refreshToken) {
         @Override
         public String toString() {
-            return "TokenResponse";
+            return "RefreshRequest";
         }
     }
 }

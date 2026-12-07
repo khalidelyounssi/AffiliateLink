@@ -22,6 +22,7 @@ class ProfileServiceTest {
 
     @Mock ProfileRepository repository;
     @Mock ApplicationEventPublisher events;
+    @Mock com.affiliateLink.profile.repository.RefreshTokenRepository refreshTokens;
     @InjectMocks ProfileService service;
 
     @Test
@@ -38,6 +39,7 @@ class ProfileServiceTest {
         assertThat(advertiser.getStatus()).isEqualTo(ProfileStatus.SUSPENDED);
         var order = inOrder(repository, events);
         order.verify(repository).saveAndFlush(advertiser);
+        verify(refreshTokens).revokeAll(7L);
         order.verify(events).publishEvent(new ProfileSuspended(7L));
     }
 

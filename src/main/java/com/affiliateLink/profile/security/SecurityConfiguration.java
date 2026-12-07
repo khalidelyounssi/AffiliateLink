@@ -8,6 +8,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import jakarta.servlet.DispatcherType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -67,7 +71,9 @@ class SecurityConfiguration {
         return stateless(http)
                 .securityMatcher(new OrRequestMatcher(paths.matcher(HttpMethod.POST, "/api/advertisers"),
                         paths.matcher(HttpMethod.POST, "/api/publishers"),
-                        paths.matcher(HttpMethod.POST, "/api/auth/login")))
+                        paths.matcher(HttpMethod.POST, "/api/auth/login"),
+                        paths.matcher(HttpMethod.POST, "/api/auth/refresh"),
+                        paths.matcher(HttpMethod.POST, "/api/auth/logout")))
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                 .build();
     }
@@ -80,7 +86,19 @@ class SecurityConfiguration {
             resolver.resolveException(request, response, null, exception);
         };
         return stateless(http)
-                .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+                .authorizeHttpRequests(requests -> requests
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/api/admin/profiles/{id}/status").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/advertisers", "/api/publishers").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/advertisers/{id}").access(profileAccess("ADVERTISER"))
+                        .requestMatchers(HttpMethod.GET, "/api/publishers/{id}").access(profileAccess("PUBLISHER"))
+                        .requestMatchers(HttpMethod.GET, "/api/offres", "/api/offres/{id}", "/api/campaigns")
+                                .hasAnyRole("ADVERTISER", "PUBLISHER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/offres", "/api/offres/{id}/campaigns")
+                                .hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.PUT, "/api/offres/{id}").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/campaigns/{id}/status").hasRole("ADVERTISER")
+                        .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler((request, response, exception) ->
@@ -99,6 +117,18 @@ class SecurityConfiguration {
                             List.of(new SimpleGrantedAuthority(AccessTokens.authority(profile))));
                 })))
                 .build();
+    }
+
+    private AuthorizationManager<RequestAuthorizationContext> profileAccess(String role) {
+        return (authentication, context) -> {
+            var account = authentication.get();
+            String profileId = context.getVariables().get("id");
+            boolean allowed = account.getAuthorities().stream().anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_ADMIN")
+                            || (authority.getAuthority().equals("ROLE_" + role)
+                                && account.getName().equals(profileId)));
+            return new AuthorizationDecision(allowed);
+        };
     }
 
     private HttpSecurity stateless(HttpSecurity http) {

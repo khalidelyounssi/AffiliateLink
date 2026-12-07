@@ -7,6 +7,7 @@ import com.affiliateLink.offer.entity.*;
 import com.affiliateLink.offer.mapper.OffreMapper;
 import com.affiliateLink.offer.repository.OffreRepository;
 import org.springframework.data.domain.*;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.*;
@@ -29,18 +30,24 @@ public class OffreService {
     }
 
     @Transactional
-    public OffreResponse create(CreateOffreRequest request) {
-        profiles.requireActiveAdvertiser(request.advertiserId());
-        Offre offre = mapper.toEntity(request);
+    public OffreResponse create(Long advertiserId, CreateOffreRequest request) {
+        profiles.requireActiveAdvertiser(advertiserId);
+        Offre offre = mapper.toEntity(request, advertiserId);
         Set<Tag> resolvedTags = tags.resolve(request.tags());
         offre.replaceTags(resolvedTags);
         Offre saved = repository.saveAndFlush(offre);
-        log.info("Offre {} created for advertiser {}", saved.getId(), saved.getAdvertiserId());
+        log.info("Offre created");
         return mapper.toResponse(saved);
     }
 
     @Transactional
-    public OffreResponse update(Long id, UpdateOffreRequest request) {
+    public OffreResponse update(Long id, Long advertiserId, UpdateOffreRequest request) {
+        Long owner = repository.findAdvertiserId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Offre introuvable"));
+        if (!owner.equals(advertiserId)) {
+            throw new AccessDeniedException("Offre détenue par un autre advertiser");
+        }
+        profiles.requireActiveAdvertiser(advertiserId);
         Offre offre =
                 repository
                         .findLockedById(id)
