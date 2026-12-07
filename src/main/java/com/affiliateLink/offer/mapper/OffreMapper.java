@@ -10,7 +10,8 @@ import java.util.*;
 public interface  OffreMapper {
     @Mapping(target = "tags", ignore = true)
     @Mapping(target = "campaigns", ignore = true)
-    Offre toEntity(CreateOffreRequest request);
+    @Mapping(target = "advertiserId", source = "advertiserId")
+    Offre toEntity(CreateOffreRequest request, Long advertiserId);
 
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "title", source = "title")

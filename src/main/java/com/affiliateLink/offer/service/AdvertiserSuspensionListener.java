@@ -32,6 +32,6 @@ public class AdvertiserSuspensionListener {
             }
         }
         campaigns.flush();
-        log.info("Suspension {}: {} campaigns paused", event.profileId(), paused);
+        log.info("Suspension: {} campaigns paused", paused);
     }
 }

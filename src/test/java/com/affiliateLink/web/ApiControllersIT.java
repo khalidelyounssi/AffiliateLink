@@ -144,10 +144,10 @@ class ApiControllersIT {
 
     @Test
     void invalidCampaignPayoutFromServiceUsesProblemDetail() throws Exception {
-        when(campaigns.create(eq(7L), any()))
+        when(campaigns.create(eq(7L), eq(7L), any()))
                 .thenThrow(new InputValidationException("payoutValue", "Pourcentage entre 0 et 100"));
 
-        mvc.perform(post("/api/offres/7/campaigns").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/offres/7/campaigns").principal(() -> "7").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Campagne","startDate":"2030-01-01","endDate":"2030-01-02",
                                  "budget":100,"payoutModel":"CPA_PERCENT","payoutValue":101}
