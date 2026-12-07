@@ -14,12 +14,24 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import tools.jackson.databind.exc.InvalidFormatException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ProblemDetail> unauthorized() {
+        return problem(401, "Authentification requise", "Authentification requise ou invalide", List.of());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> forbidden() {
+        return problem(403, "Accès interdit", "Permissions insuffisantes", List.of());
+    }
 
     @ExceptionHandler(InputValidationException.class)
     public ResponseEntity<ProblemDetail> input(InputValidationException exception) {
@@ -34,7 +46,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessConflictException.class)
     public ResponseEntity<ProblemDetail> conflict(BusinessConflictException exception) {
-        log.warn("Business request refused: {}", exception.getMessage());
+        log.warn("Business request refused");
         return problem(409, "Conflit métier", exception.getMessage(), List.of());
     }
 

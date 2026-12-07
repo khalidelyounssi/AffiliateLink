@@ -25,10 +25,12 @@ class AdvertiserServiceTest {
     @Mock AdvertiserRepository repository;
     @Mock ProfileRepository profiles;
     @Mock AdvertiserMapper mapper;
+    @org.mockito.Spy org.springframework.security.crypto.password.PasswordEncoder passwords =
+            org.springframework.security.crypto.password.Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
     @InjectMocks AdvertiserService service;
 
     private final CreateAdvertiserRequest request = new CreateAdvertiserRequest(
-            "brand@example.test", "Brand", "Tech", "https://example.test");
+            "brand@example.test", "demo-password-123", "Brand", "Tech", "https://example.test");
 
     @Test
     void newAdvertiserIsSavedInPendingStatus() {
@@ -45,6 +47,8 @@ class AdvertiserServiceTest {
         var response = service.create(request);
 
         verify(repository).saveAndFlush(argThat(saved -> saved.getStatus() == ProfileStatus.PENDING));
+        assertThat(advertiser.passwordHash()).isNotEqualTo(request.password());
+        assertThat(passwords.matches(request.password(), advertiser.passwordHash())).isTrue();
         assertThat(response.status()).isEqualTo(ProfileStatus.PENDING);
     }
 

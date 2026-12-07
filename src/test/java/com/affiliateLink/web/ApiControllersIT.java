@@ -33,12 +33,13 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest({AdvertiserController.class, PublisherController.class, AdminProfileController.class,
         OffreController.class, CampaignController.class})
 @ActiveProfiles("test")
 class ApiControllersIT {
     private static final String ADVERTISER_JSON = """
-            {"email":"brand@example.test","companyName":"Brand",
+            {"email":"brand@example.test","password":"demo-password-123","companyName":"Brand",
              "sector":"Tech","website":"https://example.test"}
             """;
 
@@ -143,10 +144,10 @@ class ApiControllersIT {
 
     @Test
     void invalidCampaignPayoutFromServiceUsesProblemDetail() throws Exception {
-        when(campaigns.create(eq(7L), any()))
+        when(campaigns.create(eq(7L), eq(7L), any()))
                 .thenThrow(new InputValidationException("payoutValue", "Pourcentage entre 0 et 100"));
 
-        mvc.perform(post("/api/offres/7/campaigns").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/offres/7/campaigns").principal(() -> "7").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Campagne","startDate":"2030-01-01","endDate":"2030-01-02",
                                  "budget":100,"payoutModel":"CPA_PERCENT","payoutValue":101}
