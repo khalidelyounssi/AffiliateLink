@@ -7,6 +7,7 @@ import com.affiliateLink.offer.entity.*;
 import com.affiliateLink.offer.mapper.CampaignMapper;
 import com.affiliateLink.offer.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.*;
 import java.math.BigDecimal;
@@ -33,11 +34,11 @@ public class CampaignService {
     }
 
     @Transactional
-    public CampaignResponse create(Long offreId, CreateCampaignRequest request) {
+    public CampaignResponse create(Long offreId, Long advertiserId, CreateCampaignRequest request) {
         Long owner =
                 offres.findAdvertiserId(offreId)
                         .orElseThrow(() -> new ResourceNotFoundException("Offre introuvable"));
-        profiles.requireActiveAdvertiser(owner);
+        requireOwner(owner, advertiserId);
         Offre offre =
                 offres.findLockedById(offreId)
                         .orElseThrow(() -> new ResourceNotFoundException("Offre introuvable"));
@@ -47,6 +48,13 @@ public class CampaignService {
         Campaign saved = campaigns.saveAndFlush(campaign);
         log.info("Campaign {} created for offre {}", saved.getId(), offreId);
         return mapper.toResponse(saved);
+    }
+
+    private void requireOwner(Long owner, Long advertiserId) {
+        if (!owner.equals(advertiserId)) {
+            throw new AccessDeniedException("Campagne détenue par un autre advertiser");
+        }
+        profiles.requireActiveAdvertiser(advertiserId);
     }
 
     private void validate(CreateCampaignRequest request) {
@@ -64,7 +72,7 @@ public class CampaignService {
     }
 
     @Transactional
-    public void changeStatus(Long id, CampaignStatus next) {
+    public void changeStatus(Long id, Long advertiserId, CampaignStatus next) {
         Long offreId =
                 campaigns
                         .findOffreId(id)
@@ -72,9 +80,7 @@ public class CampaignService {
         Long owner =
                 offres.findAdvertiserId(offreId)
                         .orElseThrow(() -> new ResourceNotFoundException("Offre introuvable"));
-        if (next == CampaignStatus.ACTIVE) {
-            profiles.requireActiveAdvertiser(owner);
-        }
+        requireOwner(owner, advertiserId);
         offres.findLockedById(offreId)
                 .orElseThrow(() -> new ResourceNotFoundException("Offre introuvable"));
         Campaign target =

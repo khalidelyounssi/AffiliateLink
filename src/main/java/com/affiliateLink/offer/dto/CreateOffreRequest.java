@@ -1,11 +1,12 @@
 package com.affiliateLink.offer.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.affiliateLink.offer.entity.OfferNiche;
 import jakarta.validation.constraints.*;
 import java.util.Set;
 
+@JsonIgnoreProperties("advertiserId")
 public record CreateOffreRequest(
-        @NotNull @Positive Long advertiserId,
         @NotBlank @Size(max = 200) String title,
         @NotBlank @Size(max = 4000) String description,
         @NotBlank

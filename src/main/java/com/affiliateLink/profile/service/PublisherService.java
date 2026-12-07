@@ -8,6 +8,7 @@ import com.affiliateLink.profile.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Service
 public class PublisherService {
@@ -16,14 +17,16 @@ public class PublisherService {
     private final PublisherRepository repository;
     private final ProfileRepository profileRepository;
     private final PublisherMapper mapper;
+    private final PasswordEncoder passwords;
 
     public PublisherService(
             PublisherRepository repository,
             ProfileRepository profileRepository,
-            PublisherMapper mapper) {
+            PublisherMapper mapper, PasswordEncoder passwords) {
         this.repository = repository;
         this.profileRepository = profileRepository;
         this.mapper = mapper;
+        this.passwords = passwords;
     }
 
     @Transactional
@@ -32,8 +35,9 @@ public class PublisherService {
             throw new BusinessConflictException("Cet email est déjà utilisé");
         }
         Publisher entity = mapper.toEntity(request);
+        entity.setPasswordHash(passwords.encode(request.password()));
         Publisher saved = repository.saveAndFlush(entity);
-        log.info("Publisher {} created", saved.getId());
+        log.info("Publisher profile created");
         return mapper.toResponse(saved);
     }
 

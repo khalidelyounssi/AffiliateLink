@@ -3,14 +3,9 @@ package com.affiliateLink;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 
-public class ModularityTest {
-
-    static ApplicationModules modules =
-            ApplicationModules.of(AffiliatelinkApplication.class);
-
+class ModularityTest {
     @Test
-    void verifiesModularStructure() {
-        modules.forEach(System.out::println);
-        modules.verify();
+    void moduleDependenciesRespectTheirBoundaries() {
+        ApplicationModules.of(AffiliatelinkApplication.class).verify();
     }
 }

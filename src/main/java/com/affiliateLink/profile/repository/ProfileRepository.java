@@ -13,5 +13,9 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
     @Query("select p from Profile p where p.id = :id")
     Optional<Profile> findLockedById(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Profile p where p.email = :email")
+    Optional<Profile> findLockedByEmail(@Param("email") String email);
+
     boolean existsByEmailIgnoreCase(String email);
 }

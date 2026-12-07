@@ -3,12 +3,14 @@ package com.affiliateLink.offer.notification;
 import com.affiliateLink.profile.ProfileSuspended;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.beans.factory.annotation.Value;
 import org.slf4j.*;
 
 @Component
+@ConditionalOnProperty(name = "app.mail.notifications-enabled", havingValue = "true", matchIfMissing = true)
 public class SuspensionMailListener {
     private static final Logger log = LoggerFactory.getLogger(SuspensionMailListener.class);
     private final com.affiliateLink.offer.repository.OffreRepository offres;
@@ -42,9 +44,14 @@ public class SuspensionMailListener {
                     "Les campagnes de l'advertiser "
                             + event.profileId()
                             + " sont suspendues. Merci d'arrêter de partager ses liens.");
-            mail.send(message);
+            try {
+                mail.send(message);
+            } catch (org.springframework.mail.MailException exception) {
+                // SMTP errors can contain recipient addresses. Keep the failed event retryable.
+                throw new IllegalStateException("Échec de notification de suspension");
+            }
             count++;
         }
-        log.info("Suspension {}: {} notifications sent", event.profileId(), count);
+        log.info("Suspension: {} notifications sent", count);
     }
 }
