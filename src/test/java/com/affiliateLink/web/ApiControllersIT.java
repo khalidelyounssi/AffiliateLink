@@ -33,12 +33,13 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest({AdvertiserController.class, PublisherController.class, AdminProfileController.class,
         OffreController.class, CampaignController.class})
 @ActiveProfiles("test")
 class ApiControllersIT {
     private static final String ADVERTISER_JSON = """
-            {"email":"brand@example.test","companyName":"Brand",
+            {"email":"brand@example.test","password":"demo-password-123","companyName":"Brand",
              "sector":"Tech","website":"https://example.test"}
             """;
 

@@ -16,6 +16,9 @@ public abstract class Profile {
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
+    @Column(name = "password_hash", length = 255)
+    private String passwordHash;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ProfileStatus status = ProfileStatus.PENDING;
@@ -49,6 +52,14 @@ public abstract class Profile {
             );
         }
         this.status = newStatus;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public String passwordHash() {
+        return passwordHash;
     }
 
     public Long getId() { return id; }
