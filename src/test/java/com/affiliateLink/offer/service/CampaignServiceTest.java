@@ -33,6 +33,7 @@ class CampaignServiceTest {
     @Mock OffreRepository offres;
     @Mock ProfileApi profiles;
     @Mock CampaignMapper mapper;
+    @Mock org.springframework.context.ApplicationEventPublisher events;
     @InjectMocks CampaignService service;
 
     private final Offre offre = new Offre(7L, "Clavier", "Description",
