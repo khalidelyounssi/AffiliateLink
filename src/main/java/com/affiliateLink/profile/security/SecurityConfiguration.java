@@ -73,7 +73,8 @@ class SecurityConfiguration {
                         paths.matcher(HttpMethod.POST, "/api/publishers"),
                         paths.matcher(HttpMethod.POST, "/api/auth/login"),
                         paths.matcher(HttpMethod.POST, "/api/auth/refresh"),
-                        paths.matcher(HttpMethod.POST, "/api/auth/logout")))
+                        paths.matcher(HttpMethod.POST, "/api/auth/logout"),
+                        paths.matcher(HttpMethod.GET, "/r/{code}")))
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                 .build();
     }
@@ -99,6 +100,11 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PUT, "/api/offres/{id}").hasRole("ADVERTISER")
                         .requestMatchers(HttpMethod.PATCH, "/api/campaigns/{id}/status").hasRole("ADVERTISER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/campaigns/{id}/participations").hasRole("PUBLISHER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/postbacks").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/commissions/{id}").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/campaigns/{campaignId}/commissions").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/publishers/me/dashboard").hasRole("PUBLISHER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/advertisers/me/dashboard").hasRole("ADVERTISER")
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)
