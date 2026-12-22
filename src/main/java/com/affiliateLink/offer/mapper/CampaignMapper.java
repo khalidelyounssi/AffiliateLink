@@ -18,5 +18,6 @@ public interface CampaignMapper {
 
     @Mapping(target = "offreId", source = "offre.id")
     @Mapping(target = "advertiserId", source = "offre.advertiserId")
+    @Mapping(target = "landingUrl", source = "offre.landingUrl")
     CampaignSnapshot toSnapshot(Campaign campaign);
 }
