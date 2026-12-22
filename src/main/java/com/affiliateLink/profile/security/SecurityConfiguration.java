@@ -73,7 +73,8 @@ class SecurityConfiguration {
                         paths.matcher(HttpMethod.POST, "/api/publishers"),
                         paths.matcher(HttpMethod.POST, "/api/auth/login"),
                         paths.matcher(HttpMethod.POST, "/api/auth/refresh"),
-                        paths.matcher(HttpMethod.POST, "/api/auth/logout")))
+                        paths.matcher(HttpMethod.POST, "/api/auth/logout"),
+                        paths.matcher(HttpMethod.GET, "/r/{code}")))
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                 .build();
     }
