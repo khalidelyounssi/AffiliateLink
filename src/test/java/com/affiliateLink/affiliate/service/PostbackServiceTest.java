@@ -25,13 +25,14 @@ class PostbackServiceTest {
     private final ConversionRepository conversions = mock(ConversionRepository.class);
     private final ProfileApi profiles = mock(ProfileApi.class);
     private final OfferApi offers = mock(OfferApi.class);
-    private final PostbackService service = new PostbackService(conversions, profiles, offers);
+    private final CommissionService commissions = mock(CommissionService.class);
+    private final PostbackService service = new PostbackService(conversions, profiles, offers, commissions);
     private final UUID clickId = UUID.randomUUID();
     private final PostbackRequest request = new PostbackRequest(clickId, "CMD-1001",
             PostbackRequest.Type.SALE, null);
 
     @Test
-    void createsConversionForOwnedCampaign() {
+    void createsConversionAndCommissionForOwnedCampaign() {
         CampaignSnapshot campaign = campaign(2L, "CPA_FIXED");
         var response = new ConversionResponse(10L, clickId, 2L, "CMD-1001", request.type(), null,
                 Instant.now());
@@ -44,6 +45,7 @@ class PostbackServiceTest {
 
         assertTrue(result.created());
         assertEquals(response, result.conversion());
+        verify(commissions).createForConversion(10L, clickId, 9L, campaign, null);
     }
 
     @Test
@@ -56,7 +58,7 @@ class PostbackServiceTest {
 
         assertFalse(result.created());
         assertEquals(response, result.conversion());
-        verifyNoInteractions(offers);
+        verifyNoInteractions(commissions, offers);
     }
 
     @Test
@@ -65,11 +67,13 @@ class PostbackServiceTest {
                 request.type(), null, Instant.now());
         when(conversions.findByOrder(2L, request.orderId())).thenReturn(Optional.of(response));
         assertThrows(BusinessConflictException.class, () -> service.register(2L, request));
+        verifyNoInteractions(commissions);
     }
 
     @Test
     void rejectsMissingClick() {
         assertThrows(ResourceNotFoundException.class, () -> service.register(2L, request));
+        verifyNoInteractions(commissions);
     }
 
     @Test
@@ -79,6 +83,7 @@ class PostbackServiceTest {
         when(offers.lockCampaign(5L)).thenReturn(campaign(3L, "CPA_FIXED"));
 
         assertThrows(AccessDeniedException.class, () -> service.register(2L, request));
+        verifyNoInteractions(commissions);
     }
 
     @Test
@@ -88,6 +93,7 @@ class PostbackServiceTest {
         when(offers.lockCampaign(5L)).thenReturn(campaign(2L, "CPA_FIXED"));
 
         assertThrows(BusinessConflictException.class, () -> service.register(2L, request));
+        verifyNoInteractions(commissions);
     }
 
     @Test
@@ -97,6 +103,7 @@ class PostbackServiceTest {
         when(offers.lockCampaign(5L)).thenReturn(campaign(2L, "CPC"));
 
         assertThrows(BusinessConflictException.class, () -> service.register(2L, request));
+        verifyNoInteractions(commissions);
     }
 
     private CampaignSnapshot campaign(Long owner, String model) {

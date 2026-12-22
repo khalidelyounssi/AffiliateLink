@@ -28,15 +28,17 @@ public class TrackingService {
     private final ClickRepository clicks;
     private final OfferApi offers;
     private final ProfileApi profiles;
+    private final CommissionService commissions;
     private final SecretKeySpec ipHashKey;
 
     public TrackingService(ParticipationRepository participations, ClickRepository clicks,
-                           OfferApi offers, ProfileApi profiles,
+                           OfferApi offers, ProfileApi profiles, CommissionService commissions,
                            @Value("${app.affiliate.ip-hash-key:${app.security.jwt-key}}") String encodedKey) {
         this.participations = participations;
         this.clicks = clicks;
         this.offers = offers;
         this.profiles = profiles;
+        this.commissions = commissions;
         this.ipHashKey = new SecretKeySpec(Base64.getDecoder().decode(encodedKey), "HmacSHA256");
     }
 
@@ -67,6 +69,11 @@ public class TrackingService {
                 now.minus(Duration.ofMinutes(10)));
         clicks.create(clickId, participation.id(), ipHash, now, billable);
 
+        if (billable && "CPC".equals(campaign.payoutModel())) {
+            if (!commissions.createForClick(clickId, campaign)) {
+                clicks.markNonBillable(clickId);
+            }
+        }
         return UriComponentsBuilder.fromUriString(campaign.landingUrl())
                 .replaceQueryParam("aff_click_id", clickId)
                 .build(true).toUri();

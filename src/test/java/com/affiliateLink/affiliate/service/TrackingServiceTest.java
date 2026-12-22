@@ -25,18 +25,21 @@ class TrackingServiceTest {
     private final ClickRepository clicks = mock(ClickRepository.class);
     private final OfferApi offers = mock(OfferApi.class);
     private final ProfileApi profiles = mock(ProfileApi.class);
+    private final CommissionService commissions = mock(CommissionService.class);
     private final TrackingService service = new TrackingService(participations, clicks, offers, profiles,
-            Base64.getEncoder().encodeToString(new byte[32]));
+            commissions, Base64.getEncoder().encodeToString(new byte[32]));
 
     @Test
     void firstClickUsesAnOpaqueIdAndHashAndPreservesQuery() {
-        prepare("ACTIVE", "CPC");
+        var campaign = prepare("ACTIVE", "CPC");
+        when(commissions.createForClick(any(), eq(campaign))).thenReturn(true);
         var redirect = service.track("code", "127.0.0.1");
         var id = ArgumentCaptor.forClass(UUID.class);
         var hash = ArgumentCaptor.forClass(String.class);
         verify(clicks).create(id.capture(), eq(1L), hash.capture(), any(), eq(true));
         assertThat(hash.getValue()).hasSize(64).isNotEqualTo("127.0.0.1");
         assertThat(redirect.toString()).isEqualTo("https://example.com/product?category=beauty&aff_click_id=" + id.getValue());
+        verify(commissions).createForClick(id.getValue(), campaign);
     }
 
     @Test
@@ -46,6 +49,7 @@ class TrackingServiceTest {
 
         assertThat(service.track("code", "127.0.0.1").toString()).contains("aff_click_id=");
         verify(clicks).create(any(), eq(1L), anyString(), any(), eq(false));
+        verifyNoInteractions(commissions);
     }
 
     @Test
@@ -54,6 +58,7 @@ class TrackingServiceTest {
 
         assertThat(service.track("code", "127.0.0.1").toString()).contains("aff_click_id=");
         verify(clicks).create(any(), eq(1L), anyString(), any(), eq(true));
+        verifyNoInteractions(commissions);
     }
 
     @Test
@@ -63,7 +68,7 @@ class TrackingServiceTest {
         prepare("PAUSED", "CPC");
         assertThatThrownBy(() -> service.track("code", "127.0.0.1"))
                 .isInstanceOf(ResourceNotFoundException.class);
-        verifyNoInteractions(clicks);
+        verifyNoInteractions(clicks, commissions);
     }
 
     private CampaignSnapshot prepare(String status, String model) {

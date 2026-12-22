@@ -21,16 +21,19 @@ public class PostbackService {
     private final ConversionRepository conversions;
     private final ProfileApi profiles;
     private final OfferApi offers;
+    private final CommissionService commissions;
 
-    public PostbackService(ConversionRepository conversions, ProfileApi profiles, OfferApi offers) {
+    public PostbackService(ConversionRepository conversions, ProfileApi profiles, OfferApi offers,
+                           CommissionService commissions) {
         this.conversions = conversions;
         this.profiles = profiles;
         this.offers = offers;
+        this.commissions = commissions;
     }
 
     public record Result(ConversionResponse conversion, boolean created) {}
 
-    @Transactional
+    @Transactional(noRollbackFor = CommissionService.BudgetInsufficientException.class)
     public Result register(Long advertiserId, PostbackRequest request) {
         // Le verrou du profil sérialise les commandes d'une même marque.
         profiles.requireActiveAdvertiser(advertiserId);
@@ -58,8 +61,11 @@ public class PostbackService {
             throw new BusinessConflictException("Clic hors de la fenêtre d'attribution de 30 jours");
         }
         validateType(campaign, request.type());
+        commissions.requireAvailableBudget(campaign, request.saleAmount());
 
         ConversionResponse conversion = conversions.create(advertiserId, request);
+        commissions.createForConversion(conversion.id(), request.clickId(), attribution.publisherId(),
+                campaign, request.saleAmount());
         return new Result(conversion, true);
     }
 
