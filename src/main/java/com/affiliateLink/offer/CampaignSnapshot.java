@@ -11,4 +11,11 @@ public record CampaignSnapshot(
         String payoutModel,
         BigDecimal payoutValue,
         LocalDate startDate,
-        LocalDate endDate) {}
+        LocalDate endDate,
+        BigDecimal budget,
+        String landingUrl) {
+
+    public boolean isActive() {
+        return "ACTIVE".equals(status) && !endDate.isBefore(LocalDate.now());
+    }
+}

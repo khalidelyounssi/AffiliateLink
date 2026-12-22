@@ -2,6 +2,8 @@ package com.affiliateLink.offer.service;
 
 import com.affiliateLink.common.exception.*;
 import com.affiliateLink.profile.ProfileApi;
+import com.affiliateLink.offer.CampagneArretee;
+import org.springframework.context.ApplicationEventPublisher;
 import com.affiliateLink.offer.dto.*;
 import com.affiliateLink.offer.entity.*;
 import com.affiliateLink.offer.mapper.CampaignMapper;
@@ -21,16 +23,18 @@ public class CampaignService {
     private final OffreRepository offres;
     private final ProfileApi profiles;
     private final CampaignMapper mapper;
+    private final ApplicationEventPublisher events;
 
     public CampaignService(
             CampaignRepository campaigns,
             OffreRepository offres,
             ProfileApi profiles,
-            CampaignMapper mapper) {
+            CampaignMapper mapper, ApplicationEventPublisher events) {
         this.campaigns = campaigns;
         this.offres = offres;
         this.profiles = profiles;
         this.mapper = mapper;
+        this.events = events;
     }
 
     @Transactional
@@ -93,11 +97,15 @@ public class CampaignService {
             for (Campaign old :
                     campaigns.findByOffreIdAndStatusOrderByIdAsc(offreId, CampaignStatus.ACTIVE)) {
                 old.changeStatus(CampaignStatus.PAUSED, today);
+                events.publishEvent(new CampagneArretee(old.getId()));
             }
             campaigns.flush();
         }
         target.changeStatus(next, today);
         campaigns.flush();
+        if (next == CampaignStatus.PAUSED || next == CampaignStatus.ENDED) {
+            events.publishEvent(new CampagneArretee(target.getId()));
+        }
         log.info("Campaign {} changed to {}", id, next);
     }
 
