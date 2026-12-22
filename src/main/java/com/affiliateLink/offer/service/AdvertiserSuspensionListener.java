@@ -1,6 +1,8 @@
 package com.affiliateLink.offer.service;
 
 import com.affiliateLink.profile.ProfileSuspended;
+import com.affiliateLink.offer.CampagneArretee;
+import org.springframework.context.ApplicationEventPublisher;
 import com.affiliateLink.offer.entity.*;
 import com.affiliateLink.offer.repository.*;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -13,10 +15,13 @@ public class AdvertiserSuspensionListener {
     private static final Logger log = LoggerFactory.getLogger(AdvertiserSuspensionListener.class);
     private final OffreRepository offres;
     private final CampaignRepository campaigns;
+    private final ApplicationEventPublisher events;
 
-    public AdvertiserSuspensionListener(OffreRepository offres, CampaignRepository campaigns) {
+    public AdvertiserSuspensionListener(OffreRepository offres, CampaignRepository campaigns,
+                                        ApplicationEventPublisher events) {
         this.offres = offres;
         this.campaigns = campaigns;
+        this.events = events;
     }
 
     @ApplicationModuleListener
@@ -28,6 +33,7 @@ public class AdvertiserSuspensionListener {
                     campaigns.findByOffreIdAndStatusOrderByIdAsc(
                             candidate.getId(), CampaignStatus.ACTIVE)) {
                 campaign.changeStatus(CampaignStatus.PAUSED, LocalDate.now());
+                events.publishEvent(new CampagneArretee(campaign.getId()));
                 paused++;
             }
         }
