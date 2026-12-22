@@ -95,3 +95,7 @@ Les tests d’intégration utilisent PostgreSQL via Testcontainers. Maven exécu
 ```sh
 ./mvnw -Dit.test=SecurityFlowIT test-compile failsafe:integration-test failsafe:verify
 ```
+
+## Module Affiliate
+
+[Guide du module Affiliate et démonstration des huit fonctionnalités](docs/affiliate-demo.md).
