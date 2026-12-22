@@ -490,6 +490,168 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Module Affiliate",
+      "item": [
+        {
+          "name": "US1 - Rejoindre la campagne (publisher)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/campaigns/{{campaignId}}/participations",
+            "header": []
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) pm.environment.set(\"affiliateLink\", pm.response.json().affiliateLink);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US2 - Cliquer sur le lien public",
+          "request": {
+            "method": "GET",
+            "url": "{{affiliateLink}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 302) {",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    const match = location.match(/[?&]aff_click_id=([^&]+)/);",
+                  "    if (match) pm.environment.set(\"clickId\", match[1]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "US3/4 - Déclarer la vente (advertiser)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/postbacks",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clickId\": \"{{clickId}}\",\n  \"orderId\": \"{{orderId}}\",\n  \"type\": \"SALE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) pm.environment.set(\"conversionId\", String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US5 - Lister les commissions (advertiser)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/campaigns/{{campaignId}}/commissions?page=0&size=20",
+            "header": []
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const commissions = pm.response.json().content;",
+                  "    const commission = commissions.find(c => String(c.conversionId) === pm.environment.get(\"conversionId\"));",
+                  "    if (commission) pm.environment.set(\"commissionId\", String(commission.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US5 - Valider la commission",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/commissions/{{commissionId}}",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"VALIDER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "US5 - Refuser la commission",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/commissions/{{commissionId}}",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"REFUSER\",\n  \"motif\": \"Commande annulée\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "US6 - Dashboard publisher",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/publishers/me/dashboard?page=0&size=20",
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "US6 - Dashboard advertiser",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/advertisers/me/dashboard?page=0&size=20",
+            "header": []
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "auth": {
