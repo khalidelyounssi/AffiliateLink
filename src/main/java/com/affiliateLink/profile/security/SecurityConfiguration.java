@@ -101,6 +101,8 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PATCH, "/api/campaigns/{id}/status").hasRole("ADVERTISER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/campaigns/{id}/participations").hasRole("PUBLISHER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/postbacks").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/commissions/{id}").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/campaigns/{campaignId}/commissions").hasRole("ADVERTISER")
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)
